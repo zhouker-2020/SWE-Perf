@@ -46,9 +46,15 @@ We propose a closed-loop workflow to automate performance improvement:
 
 ## 4. Roadmap
 
-### Phase 1: Environment & Baseline (Current)
+### Phase 0: Preparation (Completed)
 *   [x] Analyze SWE-Perf paper and repository in depth.
-*   [x] Set up the evaluation environment (Conda).
+*   [x] Set up the evaluation environment (Conda/uv).
+*   [x] Initialize Project Structure:
+    *   [x] Git repository initialization.
+    *   [x] Add `swe-perf` as a git subtree.
+    *   [x] Configure `pyproject.toml` and `.gitignore`.
+
+### Phase 1: Environment & Baseline (Current)
 *   [ ] Run a baseline LLM on a subset of SWE-Perf to understand current limitations.
     *   **Selected Models**: 
         - `/data1/model/deepseek/deepseek-ai/DeepSeek-Coder-V2-Lite-Instruct`

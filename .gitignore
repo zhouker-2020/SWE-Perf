@@ -7,3 +7,5 @@ data/outputs/
 data/model/
 *.log
 *.bak
+
+.trae/*

@@ -9,6 +9,7 @@ dependencies = [
     "jsonlines",
     "xxhash",
     "multiprocess",
+    "docker>=7.1.0",
 ]
 
 [tool.uv]

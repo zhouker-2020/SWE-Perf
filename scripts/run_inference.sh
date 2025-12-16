@@ -11,4 +11,5 @@ uv run /data0/tyh/workspace/Code-Opt/swe-perf/generation/oracle/run_inference.py
     --model_path "$MODEL_PATH" \
     --dataset_path "$DATASET_PATH" \
     --output_path "$OUTPUT_PATH" \
-    --tensor_parallel_size "$TENSOR_PARALLEL_SIZE"
+    --tensor_parallel_size "$TENSOR_PARALLEL_SIZE" \
+    --recompose_prompt

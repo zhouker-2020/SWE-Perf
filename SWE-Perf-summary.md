@@ -1,7 +1,7 @@
 # SWE-Perf Benchmark Summary
 
 ## 1. Introduction
-**SWE-Perf** is a benchmark designed to evaluate Large Language Models (LLMs) on **performance optimization** tasks within real-world repository contexts.
+**SWE-Perf** is a benchmark designed to evaluate Large Language Models (LLMs) on **performance optimization** tasks within real-world repository contexts.w
 *   **Goal**: Measure an LLM's ability to make code *faster* (reduce execution time) without introducing bugs.
 *   **Scope**: Repository-level optimization (understanding entire codebases).
 *   **Dataset**: 140 instances derived from real performance-improving Pull Requests (PRs) across 9 Python repositories (e.g., `astropy`, `scikit-learn`, `pandas`).
@@ -74,3 +74,22 @@ SWE-Perf supports two generation settings:
 *   **Environment Name**: `sweperf`
 *   **Setup**: `conda env create -f environment.yml -n sweperf`
 *   **Dependencies**: `datasets`, `transformers`, `docker` (for safe execution), etc.
+
+## 7. Implementation Details
+### 7.1 SWE-Perf Evaluation Details
+- Orchestrator: `swe-perf/evaluation/run_evaluation.py` builds per-instance Docker containers and runs tests inside them.
+- Patch application: applies unified diff via `git apply --allow-empty -v /tmp/patch.diff`, then falls back to `patch --batch --fuzz=5 -p1` if needed (swe-perf/evaluation/run_evaluation.py:160-185).
+- Change tracking: captures `git diff` before and after test runs to inspect repository state (swe-perf/evaluation/run_evaluation.py:187-191, swe-perf/evaluation/run_evaluation.py:231-237).
+- Why Git:
+  - Unified diff is language-agnostic and robust for patch application and auditing.
+  - Clean repo snapshot from `repo` + `base_commit` ensures reproducibility and correct hunk positioning.
+  - Git provides standardized patch workflows, conflict handling, and change introspection used by the evaluation harness.
+
+### 7.2 What is `oracle_repair`
+- Location: `swe-perf/generation/oracle/transfer_repair/transfer_repair.py`.
+- Purpose: convert raw model text outputs into apply-able unified diffs (git patches) consumed by the evaluator.
+- Key steps:
+  - Parse model outputs to aggregate edit operations per file (`_post_process_multifile_repair`, swe-perf/generation/oracle/transfer_repair/transfer_repair.py:23-90).
+  - Generate new file contents and compute diffs using `difflib.unified_diff` (swe-perf/generation/oracle/transfer_repair/transfer_repair.py:91-99).
+  - Write results to `*_repair.jsonl` for downstream evaluation.
+- Intuition: a bridge layer that normalizes free-form model outputs into standardized patch diffs.

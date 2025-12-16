@@ -7,7 +7,7 @@ OUTPUT_PATH="/data0/tyh/workspace/Code-Opt/data/outputs/deepseek_v2_lite_oracle.
 TENSOR_PARALLEL_SIZE=1
 
 # Run inference
-/data0/tyh/workspace/Code-Opt/.venv/bin/python /data0/tyh/workspace/Code-Opt/swe-perf/generation/oracle/run_inference.py \
+uv run /data0/tyh/workspace/Code-Opt/swe-perf/generation/oracle/run_inference.py \
     --model_path "$MODEL_PATH" \
     --dataset_path "$DATASET_PATH" \
     --output_path "$OUTPUT_PATH" \

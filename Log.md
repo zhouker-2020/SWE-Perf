@@ -7,6 +7,15 @@
   - Installed dependencies: `vllm`, `datasets`, `jsonlines` via `uv pip install`.
 - **Hardware**: Verified `nvidia-smi` (GPUs available).
 
+## Generate Dataset
+- Follow the [SWE-Perf Oracle Inference Guide](/swe-perf/generation/oracle/README.md) to generate dataset in *oracle* setting
+- Ran `make_datasets.create_text_dataset.py` to generate dataset in `/data0/tyh/workspace/Code-Opt/data/datasets/`:
+```bash
+cd swe-perf/generation/oracle/
+
+conda run -n sweperf python -m make_datasets.create_text_dataset --dataset_name_or_path SWE-Perf/SWE-Perf --output_dir /data0/tyh/workspace/Code-Opt/data/datasets/ --prompt_style efficiency --file_source oracle --split test
+```
+
 ## Dataset Inspection
 - Ran `inspect_dataset.py` to verify the generated Oracle prompts.
 - Output confirms `test` split exists with columns: `['instance_id', 'text', 'repo', 'base_commit', 'problem_statement', 'hints_text', 'created_at', 'patch', 'test_patch', 'file_contents']`.

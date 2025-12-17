@@ -55,8 +55,12 @@ We propose a closed-loop workflow to automate performance improvement:
     *   [x] Configure `pyproject.toml` and `.gitignore`.
 
 ### Phase 1: Environment & Baseline (Current)
-*   [ ] Run a baseline LLM on a subset of SWE-Perf to understand current limitations.
-    *   **Selected Models**: 
+*   [ ] Reproduce the official SWE-Perf evaluation pipeline using `run_api` and Docker-based evaluation.
+    *   Use `swe-perf/generation/oracle/run_api.py` to generate predictions in the official JSONL format (`instance_id`, `model_name_or_path`, `model_patch`).
+    *   Evaluate predictions with `swe-perf/evaluation/run_evaluation.py` and `swe-perf/evaluation/check_evaluation.py`.
+    *   Compare metrics between the official `run_api` baseline and our local vLLM-based baseline to quantify any gaps.
+*   [ ] Run a local baseline LLM on a subset of SWE-Perf to understand current limitations.
+    *   **Selected Models**:
         - `/data1/model/deepseek/deepseek-ai/DeepSeek-Coder-V2-Lite-Instruct`
 
 ### Phase 2: Implementing the POV Agent

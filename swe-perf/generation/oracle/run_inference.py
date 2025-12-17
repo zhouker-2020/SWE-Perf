@@ -5,6 +5,7 @@ from typing import Dict, List, Tuple
 
 from datasets import load_from_disk
 from vllm import LLM, SamplingParams
+from make_datasets.utils import extract_diff
 
 
 def count_tokens(text: str, tokenizer) -> int:
@@ -106,6 +107,8 @@ def main():
                 recomposed.append(p)
         prompts = recomposed
 
+    model_name_or_path = args.model_path
+
     print("Generating...")
     outputs = llm.generate(prompts, sampling_params)
 
@@ -114,7 +117,13 @@ def main():
     with open(args.output_path, "w") as f:
         for instance_id, output in zip(instance_ids, outputs):
             generated_text = output.outputs[0].text
-            result = {"instance_id": instance_id, "full_output": generated_text}
+            model_patch = extract_diff(generated_text)
+            result = {
+                "instance_id": instance_id,
+                "model_name_or_path": model_name_or_path,
+                "full_output": generated_text,
+                "model_patch": model_patch,
+            }
             f.write(json.dumps(result) + "\n")
 
     print("Done.")

@@ -47,7 +47,14 @@ conda run -n sweperf python -m make_datasets.create_text_dataset --dataset_name_
   - Output directory: `/data0/tyh/workspace/Code-Opt/data/outputs/deepseek_v2_lite_oracle_repair/`
   - Consolidated file: `/data0/tyh/workspace/Code-Opt/data/outputs/deepseek_v2_lite_oracle_repair.jsonl`
 
-## Evaluation Notes [(2025-12-16)-0189530]
-- Prepared evaluation command: `bash scripts/evaluate.sh`.
-- Docker client detected (`docker --version` OK), but current user lacks permission to access Docker socket within virtualenv (`PermissionError: [Errno 13] Permission denied`).
-- Action required: add the current user to the `docker` group or run with appropriate privileges, then re-run evaluation.
+## SWE-Perf Evaluation Alignment [(2025-12-17)-f4ace8c]
+- Identified a gap between our local vLLM-based baseline (directly running `swe-perf/generation/oracle/run_inference.py`) and the official SWE-Perf evaluation workflow, which uses API-based generation via `swe-perf/generation/oracle/run_api.py:441-516` and downstream Docker evaluation (`swe-perf/evaluation/run_evaluation.py`, `swe-perf/evaluation/check_evaluation.py`).
+- Updated `Plan.md` Phase 1 to add an explicit task before local baseline for reproducing the official SWE-Perf evaluation pipeline using `run_api`, ensuring our experiments are comparable to the original benchmark setup.
+- Design decision: treat the local vLLM baseline as an auxiliary experiment for exploring repo-level optimization under our own infrastructure, while the `run_api` + `run_evaluation` pipeline serves as the primary reference baseline for SWE-Perf reproduction.
+
+## DeepSeek API Integration [(2025-12-17)-f4ace8c]
+- Extended `swe-perf/generation/oracle/run_api.py` to support DeepSeek models alongside the existing OpenAI (`gpt-*`) and Anthropic (`claude-*`) paths.
+- Updated `openai_inference(...)` so that when `model_name_or_path.lower()` contains `"deepseek"`, it reads `DEEPSEEK_API_KEY` from the environment, points the OpenAI Python client at `https://api.deepseek.com`, and reuses the existing `call_chat(...)` retry/cost-tracking logic.
+- Kept the resume-friendly JSONL writing path unified: DeepSeek predictions now go through the same loop as GPT models, producing `instance_id`, `model_name_or_path`, `full_output`, and `model_patch` via `extract_diff(...)`.
+- Made cost computation robust to unknown model pricing by allowing `calc_cost(...)` to fall back to `0.0` when a model name is missing from the `MODEL_COST_PER_INPUT`/`MODEL_COST_PER_OUTPUT` tables, avoiding crashes for new or provider-specific identifiers such as DeepSeek.
+- Added `deepseek-chat` to `MODEL_LIMITS`, `MODEL_COST_PER_INPUT`, and `MODEL_COST_PER_OUTPUT`, and updated `openai_inference(...)` so that when filtering by context length for DeepSeek it uses the `tiktoken` encoding `cl100k_base`, matching the OpenAI-compatible token counting behavior used in many DeepSeek API client examples.

@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Evaluation requires Docker access (user must be in `docker` group)
-DATASET_NAME="/data0/tyh/workspace/Code-Opt/data/datasets/SWE-Perf__efficiency__fs-oracle"
+DATASET_NAME="SWE-Perf/SWE-Perf"
 PREDICTIONS_PATH="/data0/tyh/workspace/Code-Opt/data/outputs/deepseek_v2_lite_oracle_repair.jsonl"
 RUN_ID="baseline_deepseek_v2_lite"
 

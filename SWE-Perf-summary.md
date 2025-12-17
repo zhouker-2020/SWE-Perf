@@ -90,6 +90,42 @@ SWE-Perf supports two generation settings:
 - Purpose: convert raw model text outputs into apply-able unified diffs (git patches) consumed by the evaluator.
 - Key steps:
   - Parse model outputs to aggregate edit operations per file (`_post_process_multifile_repair`, swe-perf/generation/oracle/transfer_repair/transfer_repair.py:23-90).
-  - Generate new file contents and compute diffs using `difflib.unified_diff` (swe-perf/generation/oracle/transfer_repair/transfer_repair.py:91-99).
+ - Generate new file contents and compute diffs using `difflib.unified_diff` (swe-perf/generation/oracle/transfer_repair/transfer_repair.py:91-99).
   - Write results to `*_repair.jsonl` for downstream evaluation.
 - Intuition: a bridge layer that normalizes free-form model outputs into standardized patch diffs.
+
+## 8. Reproduce
+
+This section summarizes how SWE-Perf uses **API models** to generate predictions in the Oracle setting via `swe-perf/generation/oracle/run_api.py`.
+
+- **Dataset loading & ordering**:
+  - Loads the Oracle text dataset from either a local path or Hugging Face (`load_from_disk` / `load_dataset`) and selects the requested split (run_api.py:485-491).
+  - Computes the length of each `text` field and reorders instances from shortest to longest to prioritize cheap calls and reduce early context-length failures (run_api.py:492-493).
+  - Optionally filters out already-completed instances by re-reading the output JSONL and skipping those with non-empty `full_output` (run_api.py:471-483, 494-499).
+
+- **Model routing & token limits**:
+  - Uses `model_name_or_path` to route between Anthropic (`claude*`) and OpenAI (`gpt*`) backends (run_api.py:510-515).
+  - Enforces per-model context limits via `MODEL_LIMITS`, filtering out prompts whose tokenized `text` would exceed the allowed window:
+    - OpenAI: uses `tiktoken.encoding_for_model` with `gpt_tokenize` (run_api.py:193-197).
+    - Anthropic: uses `Anthropic.count_tokens` in `claude_tokenize` (run_api.py:348-351).
+
+- **API calling patterns**:
+  - **OpenAI (`openai_inference`)**:
+    - Builds a system + user chat prompt by splitting the first line vs. the rest in `call_chat` (run_api.py:113-151).
+    - Calls `openai.chat.completions.create` (Azure or OpenAI) with temperature / top_p from `model_args` (run_api.py:129-150, 211-213).
+    - Tracks `prompt_tokens` and `completion_tokens` to estimate dollar cost using `MODEL_COST_PER_INPUT` / `MODEL_COST_PER_OUTPUT` (run_api.py:93-110, 151-154).
+  - **Anthropic (`anthropic_inference`)**:
+    - For legacy Claude models: calls `anthropic.completions.create` with a single `prompt` string (run_api.py:245-272).
+    - For Claude 3 models: uses the Messages API (`anthropic.messages.create`) with explicit `system` and `user` fields (run_api.py:281-313).
+    - Both paths use tenacity-based retries with exponential backoff to handle transient API failures (run_api.py:244-245, 281-283).
+
+- **Prediction formatting & incremental writing**:
+  - For each instance, builds an `output_dict` containing:
+    - `instance_id`
+    - `model_name_or_path`
+    - `full_output`: raw LLM completion text
+    - `model_patch`: a diff-like string extracted via `extract_diff(full_output)` (run_api.py:237-239, 371-399; make_datasets/utils.py:110-135).
+  - Appends each JSON object as one line to an output JSONL file whose name encodes the model nickname, dataset name, split, and optional shard info (run_api.py:459-466).
+  - The script is **resume-friendly**: on restart, it reloads the existing output file, keeps only entries with non-empty `full_output`, and skips those `instance_id`s in subsequent API calls (run_api.py:471-483, 494-499).
+
+The resulting JSONL file matches the evaluation `Prediction Format` (Section 4) and can be fed directly into `run_evaluation.py` as `--predictions_path` to reproduce the SWE-Perf API-model baselines.
